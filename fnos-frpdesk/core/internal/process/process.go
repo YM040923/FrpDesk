@@ -199,6 +199,10 @@ func (m *Manager) Shutdown() {
 		x := m.items[item.ProfileID]
 		var cmd *exec.Cmd
 		if x != nil {
+			if x.recoveryTimer != nil {
+				x.recoveryTimer.Stop()
+				x.recoveryTimer = nil
+			}
 			x.stopping = true
 			x.Status = Stopping
 			cmd = x.cmd
@@ -219,18 +223,25 @@ func (m *Manager) Reload(id, source string) (model.Instance, error) {
 	x, ok := m.items[id]
 	frpc := m.frpc
 	config := filepath.Join(m.configDir, id+".toml")
-	if ok {
-		x.source = source
-		x.ConfigPath = config
+	if !ok {
+		m.mu.Unlock()
+		return model.Instance{}, fmt.Errorf("实例不存在: %s", id)
 	}
-	cmd := x.cmd
+	if err := os.MkdirAll(m.configDir, 0o700); err != nil {
+		m.mu.Unlock()
+		return model.Instance{}, err
+	}
+	if err := os.WriteFile(config, []byte(source), 0o600); err != nil {
+		m.mu.Unlock()
+		return model.Instance{}, err
+	}
+	x.source = source
+	x.ConfigPath = config
+	cmd, current := x.cmd, x.Instance
 	m.mu.Unlock()
-	if !ok || cmd == nil {
-		_ = os.WriteFile(config, []byte(source), 0o600)
-		result, _ := m.Get(id)
-		return result, nil
+	if cmd == nil {
+		return current, nil
 	}
-	_ = os.WriteFile(config, []byte(source), 0o600)
 	if err := runCommand(frpc, "reload", "--api-timeout", "3s", "-c", config); err != nil {
 		return m.Restart(id, source)
 	}

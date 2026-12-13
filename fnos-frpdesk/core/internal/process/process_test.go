@@ -5,6 +5,22 @@ import (
 	"testing"
 )
 
+func TestReloadMissingAndStopped(t *testing.T) {
+	dir := t.TempDir()
+	m := New("", filepath.Join(dir, "runtime"), dir, "")
+	if _, err := m.Reload("absent", "unused"); err == nil {
+		t.Fatal("unknown profile should not reload")
+	}
+	m.Ensure("demo")
+	if _, err := m.Reload("demo", "first"); err != nil {
+		t.Fatal(err)
+	}
+	m.configDir = filepath.Join(dir, "runtime", "demo.toml")
+	if _, err := m.Reload("demo", "second"); err == nil || m.items["demo"].source != "first" {
+		t.Fatal("failed write must not change active config")
+	}
+}
+
 func TestDesiredStatePersists(t *testing.T) {
 	state := filepath.Join(t.TempDir(), "active-instances.json")
 	m := New("", t.TempDir(), t.TempDir(), state)

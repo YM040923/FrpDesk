@@ -11,13 +11,19 @@ usage() {
 case "${1:-}" in
   start)
     ensure_runtime_dirs
+    if "$APP_DIR/scripts/status.sh" >/dev/null 2>&1; then exit 0; fi
     if systemd_available && [ -f "$SERVICE_FILE" ]; then
       mkdir -p "$(dirname "$RUNTIME_MARKER")"
       touch "$RUNTIME_MARKER"
       systemctl start "$SERVICE_NAME"
     else
-      exec "$APP_DIR/scripts/start.sh"
+      "$APP_DIR/scripts/start.sh"
     fi
+    for _ in {1..40}; do
+      if "$APP_DIR/scripts/status.sh" >/dev/null 2>&1; then exit 0; fi
+      sleep 0.25
+    done
+    fail_visible "FrpDesk core did not become ready; check $FRPDESK_LOG_FILE"
     ;;
   stop)
     exec "$APP_DIR/scripts/stop.sh"

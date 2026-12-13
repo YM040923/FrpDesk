@@ -6,6 +6,9 @@ source "$(dirname "${BASH_SOURCE[0]}")/common"
 ensure_runtime_dirs
 
 "$(dirname "${BASH_SOURCE[0]}")/main" install-autostart
-"$(dirname "${BASH_SOURCE[0]}")/main" start || true
+if [ -f "$RUN_DIR/restart-after-upgrade" ]; then
+  "$(dirname "${BASH_SOURCE[0]}")/main" start
+  rm -f "$RUN_DIR/restart-after-upgrade"
+fi
 
 echo "FrpDesk upgrade callback"

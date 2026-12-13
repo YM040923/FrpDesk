@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "FrpDesk upgrade init"
-"$(dirname "${BASH_SOURCE[0]}")/main" stop || true
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$script_dir/common"
+ensure_runtime_dirs
+if "$script_dir/main" status >/dev/null 2>&1; then
+  touch "$RUN_DIR/restart-after-upgrade"
+else
+  rm -f "$RUN_DIR/restart-after-upgrade"
+fi
+"$script_dir/main" stop
 
 

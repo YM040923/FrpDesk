@@ -19,8 +19,7 @@ is_frpdesk_pid() {
 if [ "$(id -u)" -eq 0 ] && command -v systemctl >/dev/null 2>&1 && [ -f /etc/systemd/system/frpdesk.service ] && systemctl is-active --quiet frpdesk.service; then
   rm -f "${FRPDESK_RUNTIME_MARKER:-/run/frpdesk/supervised}"
   systemctl stop frpdesk.service
-  echo "FrpDesk stopped"
-  exit 0
+  # The older oneshot unit does not own a separately started process.
 fi
 
 if [ ! -f "$PID_FILE" ]; then
@@ -39,7 +38,10 @@ if is_frpdesk_pid "$PID"; then
     fi
     sleep 0.5
   done
-  kill -9 "$PID" 2>/dev/null || true
+  if is_frpdesk_pid "$PID"; then
+    echo "FrpDesk did not stop within 10 seconds" >&2
+    exit 1
+  fi
 fi
 rm -f "$PID_FILE"
 rm -f "$SOCKET"

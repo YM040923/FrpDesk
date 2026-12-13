@@ -2,7 +2,7 @@ package main
 
 import (
 	"encoding/json"
-
+	"fmt"
 	"io"
 	"log"
 	"net"
@@ -39,6 +39,11 @@ func main() {
 		frpc = env("FRPDESK_FRPC_PATH", "")
 	}
 	a := &app{store: store, data: data, frpc: frpc, web: env("FRPDESK_WEB_DIR", filepath.Join(filepath.Dir(os.Args[0]), "..", "web"))}
+	ln, err := listen()
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer ln.Close()
 	a.manager = process.New(frpc, filepath.Join(data, "runtime"), filepath.Join(data, "logs"), filepath.Join(data, "active-instances.json"))
 	for _, p := range store.List() {
 		a.manager.Ensure(p.ID)
@@ -46,11 +51,6 @@ func main() {
 			_, _ = a.manager.Start(p.ID, p.Raw, true)
 		}
 	}
-	ln, err := listen()
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer ln.Close()
 	log.Printf("FrpDesk fnOS core listening on %s", ln.Addr())
 	server := &http.Server{Handler: a.handler()}
 	stop := make(chan os.Signal, 1)
@@ -67,6 +67,10 @@ func main() {
 func listen() (net.Listener, error) {
 	if s := os.Getenv("FRPDESK_SOCKET"); s != "" {
 		_ = os.MkdirAll(filepath.Dir(s), 0o700)
+		if conn, err := net.Dial("unix", s); err == nil {
+			conn.Close()
+			return nil, fmt.Errorf("FrpDesk socket already in use: %s", s)
+		}
 		_ = os.Remove(s)
 		return net.Listen("unix", s)
 	}

@@ -23,9 +23,9 @@ if [[ "$HEALTH_ADDR" == 0.0.0.0:* ]]; then
   HEALTH_ADDR="127.0.0.1:${HEALTH_ADDR##*:}"
 fi
 
-if command -v systemctl >/dev/null 2>&1 && [ -f /etc/systemd/system/frpdesk.service ] && systemctl is-active --quiet frpdesk.service; then
+if [ -S "$SOCKET" ] && command -v systemctl >/dev/null 2>&1 && [ -f /etc/systemd/system/frpdesk.service ] && systemctl is-active --quiet frpdesk.service; then
   if command -v curl >/dev/null 2>&1; then
-    curl -fsS --unix-socket "$SOCKET" "http://frpdesk/api/health" || exit 3
+    curl -fsS --max-time 2 --unix-socket "$SOCKET" "http://frpdesk/api/health" || exit 3
     echo
   fi
   echo "FrpDesk is running under systemd"
@@ -41,7 +41,7 @@ fi
 
 if command -v curl >/dev/null 2>&1; then
   if [ -n "$SOCKET" ]; then
-    curl -fsS --unix-socket "$SOCKET" "http://frpdesk/api/health" || exit 3
+    curl -fsS --max-time 2 --unix-socket "$SOCKET" "http://frpdesk/api/health" || exit 3
   else
     curl -fsS "http://$HEALTH_ADDR/api/health" || exit 3
   fi

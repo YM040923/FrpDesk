@@ -23,7 +23,7 @@ cp "$ROOT/packaging/fnos/app/config/env.example" "$WORK/app/config/env.example"
 cp "$ROOT/packaging/fnos/app/ui/images/"* "$WORK/app/ui/images/"
 cp "$ROOT/packaging/fnos/app/ui/images/icon_64.png" "$WORK/ICON.PNG"
 cp "$ROOT/packaging/fnos/app/ui/images/icon_256.png" "$WORK/ICON_256.PNG"
-find "$WORK" -type f -name '*.sh' -exec sed -i 's/\r$//' {} \;
+find "$WORK" -type f \( -name '*.sh' -o -name env.example -o -path '*/cmd/*' \) -exec sed -i 's/\r$//' {} \;
 find "$WORK" -type f \( -name '*.sh' -o -path '*/bin/*' -o -path '*/resources/frpc/linux/frpc' \) -exec chmod +x {} \;
 find "$WORK/cmd" -type f -exec chmod +x {} \;
 cp -a "$WORK"/. "$STAGE"/

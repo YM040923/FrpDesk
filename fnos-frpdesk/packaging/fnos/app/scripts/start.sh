@@ -47,13 +47,21 @@ if [ ! -d "$FRPDESK_WEB_DIR" ]; then
   exit 1
 fi
 
+mkdir -p "$(dirname "$PID_FILE")"
+exec 9>"$PID_FILE.lock"
+flock -w 12 9 || exit 1
+if [ -f "$PID_FILE" ] && is_frpdesk_pid "$(cat "$PID_FILE")"; then
+  echo "FrpDesk is already running"
+  exit 0
+fi
 if [ "${1:-}" = "--foreground" ]; then
   mkdir -p "$(dirname "$PID_FILE")" "$(dirname "$LOG_FILE")" "$FRPDESK_DATA_DIR"
   touch "${FRPDESK_RUNTIME_MARKER:-/run/frpdesk/supervised}"
   trap 'rm -f "$PID_FILE"' EXIT
-  "$APP_DIR/bin/frpdesk-core" >> "$LOG_FILE" 2>&1 &
+  "$APP_DIR/bin/frpdesk-core" >> "$LOG_FILE" 2>&1 9>&- &
   pid=$!
   echo "$pid" > "$PID_FILE"
+  exec 9>&-
   set +e
   wait "$pid"
   code=$?
@@ -61,22 +69,18 @@ if [ "${1:-}" = "--foreground" ]; then
   exit "$code"
 fi
 
-if [ -f "$PID_FILE" ] && is_frpdesk_pid "$(cat "$PID_FILE")"; then
-  echo "FrpDesk is already running with PID $(cat "$PID_FILE")"
-  exit 0
-fi
 rm -f "$PID_FILE"
 
 mkdir -p "$(dirname "$PID_FILE")" "$(dirname "$LOG_FILE")" "$FRPDESK_DATA_DIR"
 if [ -n "$APP_RUNTIME_USER" ] && [ "$(id -u)" -eq 0 ]; then
   if id "$APP_RUNTIME_USER" >/dev/null 2>&1; then
-    nohup runuser -u "$APP_RUNTIME_USER" -- "$APP_DIR/bin/frpdesk-core" >> "$LOG_FILE" 2>&1 &
+    nohup runuser -u "$APP_RUNTIME_USER" -- "$APP_DIR/bin/frpdesk-core" >> "$LOG_FILE" 2>&1 9>&- &
   else
     echo "Warning: Runtime user '$APP_RUNTIME_USER' does not exist; starting core as root" >&2
-    nohup "$APP_DIR/bin/frpdesk-core" >> "$LOG_FILE" 2>&1 &
+    nohup "$APP_DIR/bin/frpdesk-core" >> "$LOG_FILE" 2>&1 9>&- &
   fi
 else
-  nohup "$APP_DIR/bin/frpdesk-core" >> "$LOG_FILE" 2>&1 &
+  nohup "$APP_DIR/bin/frpdesk-core" >> "$LOG_FILE" 2>&1 9>&- &
 fi
 echo $! > "$PID_FILE"
 echo "FrpDesk started on socket $FRPDESK_SOCKET with PID $(cat "$PID_FILE")"

@@ -5,7 +5,7 @@ set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/common"
 ensure_runtime_dirs
 
-"$(dirname "${BASH_SOURCE[0]}")/main" install-autostart || true
+"$(dirname "${BASH_SOURCE[0]}")/main" install-autostart
 "$(dirname "${BASH_SOURCE[0]}")/main" start
 
 echo "FrpDesk install callback"
