@@ -4,6 +4,9 @@ set -euo pipefail
 # shellcheck source=common
 source "$(dirname "${BASH_SOURCE[0]}")/common"
 ensure_runtime_dirs
+if [ -f "$RUN_DIR/autostart-before-upgrade.json" ]; then
+  mv -f "$RUN_DIR/autostart-before-upgrade.json" "$DATA_DIR/fnos-autostart.json"
+fi
 
 "$(dirname "${BASH_SOURCE[0]}")/main" install-autostart
 if [ -f "$RUN_DIR/restart-after-upgrade" ]; then

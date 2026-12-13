@@ -4,6 +4,9 @@ set -euo pipefail
 # shellcheck source=common
 source "$(dirname "${BASH_SOURCE[0]}")/common"
 ensure_runtime_dirs
+if [[ ${TRIM_APP_STATUS:-} == UPGRADE || -n ${TRIM_OLD_APPVER:-} || -f $RUN_DIR/autostart-before-upgrade.json ]]; then
+  exit 0
+fi
 
 "$(dirname "${BASH_SOURCE[0]}")/main" install-autostart
 "$(dirname "${BASH_SOURCE[0]}")/main" start

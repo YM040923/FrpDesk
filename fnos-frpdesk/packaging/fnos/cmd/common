@@ -230,6 +230,10 @@ SERVICE
 }
 
 remove_autostart() {
+  # fnOS also runs the old uninstall hook during a package upgrade.
+  if [[ ${TRIM_APP_STATUS:-} == UPGRADE || -n ${TRIM_OLD_APPVER:-} || -f $RUN_DIR/autostart-before-upgrade.json ]]; then
+    return 0
+  fi
   write_autostart_desired false
   rm -f "$RUNTIME_MARKER"
   if ! systemd_available; then
